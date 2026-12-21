@@ -33,7 +33,7 @@ Without `assets/signature.png` cards print with NO signature (the app and CLI wa
 - `build_assets.py` one-time: erases the sample data from your two images -> `assets/*_bg.png`
 - `make_template.py` rebuilds the Excel template; dropdown lists live on its `Lists` sheet
 - Fixed on every card: header, emblem, DoIT&C seal, (your) signature, instructions, and
-  "System Analyst (Joint Director) / DOIT&C, Beawar" (edit `AUTHORITY_LINES` in `idcard_core.py` to change).
+  the issuing-authority block (edit `draw_authority` in `idcard_core.py` to change wording or style).
 
 ## Limits
 - Variable fields should be English (Latin) text. Devanagari in variable fields needs a shaping engine - not included.

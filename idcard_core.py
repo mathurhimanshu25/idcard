@@ -49,7 +49,7 @@ BACK_CELLS = {"dob": (742, 620, 1244, 691), "blood": (1693, 620, 2335, 691),
 BACK_EM = 37.5
 AUTH_CX, AUTH_BASE, AUTH_EM = 1865, (1509, 1559), 40
 
-SIG_BOX = (1640, 1185, 2090, 1336)     # x0, y0, x1, y1 (template px) - sits on the dotted line
+SIG_BOX = (1600, 1225, 2130, 1402)     # x0, y0, x1, y1 (template px) - sits on the dotted line
 SIG_FILE = ASSETS / "signature.png"
 def has_signature(): return SIG_FILE.exists()
 _sig_cache = {}
@@ -145,6 +145,15 @@ def fit_text(pg, text, x, cell_y0, cell_y1, font, em, maxw, max_lines=1, min_rat
     while tw(t + "…", font, e) > maxw and len(t) > 1: t = t[:-1]
     pg.text(t.rstrip() + "…", x, cy + CAP * e / 2, font, e)
 
+def draw_authority(pg):
+    """Issuing-authority block: small regular heading, designation with '(Joint Director)' in bold."""
+    pg.text("ISSUING AUTHORITY", AUTH_CX, 1452, "R", 32, align="c")
+    parts = [("System Analyst ", "R"), ("(Joint Director)", "B")]
+    em = 38; total = sum(tw(t, f, em) for t, f in parts); x = AUTH_CX - total / 2
+    for t, f in parts:
+        pg.text(t, x, 1503, f, em); x += tw(t, f, em)
+    pg.text("DOIT&C, Beawar", AUTH_CX, 1551, "R", em, align="c")
+
 def draw_badge(pg, id_no):
     em0 = BADGE_SAMPLE_W / tw("ID No. BWR/01", "B", 1)
     s = f"ID No. {id_no}"; e = em0
@@ -169,8 +178,7 @@ def render_card(rec, photo_bytes, out):
     for key, (y0, y1) in FRONT_ROWS.items():
         val = rec[key].upper() if key == "name" else rec[key]
         fit_text(pg, val, FRONT_X, y0, y1, "B", 52, FRONT_MAXW, max_lines=2, warn=warn, label=key)
-    for line, base in zip(AUTHORITY_LINES, AUTH_BASE):
-        pg.text(line, AUTH_CX, base, "R", AUTH_EM, align="c")
+    draw_authority(pg)
     pg.end()
     # ---------------- back
     pg.begin()
@@ -180,8 +188,7 @@ def render_card(rec, photo_bytes, out):
         maxw = x1 - x0 - 14
         ml = 2 if key in ("contact", "address") else 1
         fit_text(pg, rec[key], x0, y0, y1, "S", BACK_EM, maxw, max_lines=ml, warn=warn, label=key)
-    for line, base in zip(AUTHORITY_LINES, AUTH_BASE):
-        pg.text(line, AUTH_CX, base, "R", AUTH_EM, align="c")
+    draw_authority(pg)
     pg.end()
     c.save()
     return warn

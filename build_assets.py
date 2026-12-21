@@ -13,6 +13,12 @@ def erase_text(img, rect, th, dil=4):
     mask=cv2.dilate(mask,np.ones((2*dil+1,2*dil+1),np.uint8))
     img[y0:y1,x0:x1]=cv2.inpaint(sub,mask,6,cv2.INPAINT_TELEA)
 
+def erase_sign_block(img):
+    """Remove dotted line, '[ Signature / हस्ताक्षर ]' label and the 'ISSUING AUTHORITY / जारीकर्ता प्राधिकारी' heading."""
+    erase_text(img,(1580,1318,2150,1352),175,dil=3)
+    erase_text(img,(1670,1352,2070,1408),175,dil=4)
+    erase_text(img,(1450,1408,2300,1468),175,dil=4)
+
 def erase_signature(img):
     """Remove the AI-drawn sample signature (blue ink) and repair the dotted line it crossed."""
     x0,y0,x1,y1=1670,1190,2110,1350
@@ -98,6 +104,7 @@ for y0,y1 in rows: erase_text(F,(1348,y0+3,2333,y1-2),140)
 erase_text(F,(1915,172,2335,234),100)            # badge "ID No. xxx"
 erase_text(F,(1440,1470,2300,1574),170)           # issuing authority placeholder lines
 erase_signature(F)
+erase_sign_block(F)
 PH=(178,637,677,1200); PR=22
 m=np.array(rr_mask(F.shape[1::-1],(PH[0],PH[1],PH[2],PH[3]),PR))[...,None]/255.0
 F=(F*(1-m)+255*m).astype(np.uint8)                # white photo window
@@ -118,6 +125,7 @@ for x0,y0,x1,y1 in cells: erase_text(B,(x0+3,y0+3,x1-3,y1-2),165)
 erase_text(B,(1915,172,2335,234),100)
 erase_text(B,(1440,1470,2300,1574),170)
 erase_signature(B)
+erase_sign_block(B)
 # instruction-box bottom border: erase_signature removed it where ink crossed - rebuild from the clean part of the line
 col=(borig[1200:1280,1650].astype(int)); ys=[1200+i for i,p in enumerate(col) if p[2]>p[0]+25 and p[0]<110]
 ya,yb=min(ys)-6,max(ys)+7; print('box bottom border rows',ya,yb)
