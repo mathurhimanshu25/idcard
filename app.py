@@ -10,6 +10,7 @@ st.caption("CR80 (Aadhaar-size) 85.6 x 54 mm  |  3 mm bleed  |  front + back in 
 tpl = Path(__file__).parent / "Employee_ID_Data_Template.xlsx"
 if tpl.exists():
     st.sidebar.download_button("Download Excel template", tpl.read_bytes(), "Employee_ID_Data_Template.xlsx")
+if not C.has_signature(): st.sidebar.warning("No signature.png found - cards will print WITHOUT a signature. Run: python set_signature.py your_signature.jpg")
 st.sidebar.markdown("**Photos:** zip of `<10-digit mobile>.jpg` files.")
 
 c1, c2 = st.columns(2)

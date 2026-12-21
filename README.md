@@ -9,6 +9,13 @@ Size 85.6 x 54 mm (CR80 / Aadhaar PVC card) + 3 mm bleed each side (page 91.6 x 
     # or without the UI:
     python generate.py Employee_ID_Data_Template.xlsx photos_folder_or_zip out_folder
 
+## Real signature (do this once)
+1. Sign with a dark pen on plain white paper; photograph it straight-on in good light (or scan), crop roughly around it.
+2. Run:  `python set_signature.py my_signature.jpg`   (options: `--color blue|black|original`)
+   This removes the paper, makes it transparent and saves `assets/signature.png`.
+3. Generate cards - the signature appears on front and back above the dotted line. To change it, run step 2 again.
+Without `assets/signature.png` cards print with NO signature (the app and CLI warn you).
+
 ## Daily use
 1. Give employees the Excel template (`Employee_ID_Data_Template.xlsx`) - dropdowns and format checks are built in.
 2. Collect photos named `<10-digit mobile>.jpg` (e.g. `9876543210.jpg`).
@@ -25,7 +32,7 @@ Size 85.6 x 54 mm (CR80 / Aadhaar PVC card) + 3 mm bleed each side (page 91.6 x 
 - `data_io.py` Excel reading, formatting, validation, photo matching
 - `build_assets.py` one-time: erases the sample data from your two images -> `assets/*_bg.png`
 - `make_template.py` rebuilds the Excel template; dropdown lists live on its `Lists` sheet
-- Fixed on every card: header, emblem, DoIT&C seal, signature, instructions, and
+- Fixed on every card: header, emblem, DoIT&C seal, (your) signature, instructions, and
   "System Analyst (Joint Director) / DOIT&C, Beawar" (edit `AUTHORITY_LINES` in `idcard_core.py` to change).
 
 ## Limits

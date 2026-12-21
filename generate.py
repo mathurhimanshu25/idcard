@@ -32,6 +32,7 @@ def run(excel, photos, out_dir, only=None, progress=None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("excel"); ap.add_argument("photos"); ap.add_argument("out")
     ap.add_argument("--only", default=""); a = ap.parse_args()
+    if not C.has_signature(): print("[WARN] assets/signature.png missing - cards will have NO signature. Run set_signature.py first.")
     issues, done, skipped = run(a.excel, a.photos, a.out, only=set(filter(None, a.only.split(","))))
     for row, who, lv, msg in issues: print(f"[{lv}] row {row} ({who}): {msg}")
     for emp, fn, w in done:
