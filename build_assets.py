@@ -1,3 +1,4 @@
+from pathlib import Path
 """One-time: turn the two sample card images into clean template layers (sample data erased)."""
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -48,6 +49,42 @@ def fix_seal_word(img, rect, center, size, tilt):
     reg=img[Y0:Y0+hh,X0:X0+ww].astype(float)
     img[Y0:Y0+hh,X0:X0+ww]=(reg*(1-a[...,None])+ink*a[...,None]).astype(np.uint8)
 
+def fix_caption(img, word, next_start, tail_end):
+    """Caption under the seal: replace the word  एवं  (x range `word`) with  और  and re-space the rest of the line."""
+    from PIL import ImageFont
+    Y0,Y1=1522,1582; xa,xb=word
+    gray=cv2.cvtColor(np.ascontiguousarray(img[Y0:Y1,xa-4:tail_end+6]),cv2.COLOR_RGB2GRAY)
+    ink=np.median(img[Y0:Y1,xa-4:tail_end+6][gray<90],axis=0)
+    # --- measure the old word (height and shirorekha row)
+    reg=gray[:,4:4+(xb-xa+1)]; dark=reg<130
+    rows=np.where(dark.any(1))[0]; h0=rows.max()-rows.min()+1; top0=rows.min()
+    sh0=int(np.argmax(dark.sum(1)))                          # shirorekha row (relative to Y0)
+    # --- render the new word large, then scale down (anti-aliased)
+    SS=6
+    font=ImageFont.truetype(str(Path(__file__).parent/'assets'/'fonts'/'Mukta-Bold.ttf'),100*SS,layout_engine=ImageFont.Layout.RAQM)
+    try: font.set_variation_by_axes([700,62])
+    except Exception: pass
+    txt='\u0914\u0930'
+    bb=font.getbbox(txt,language='hi'); W,H=bb[2]-bb[0]+60,bb[3]-bb[1]+60
+    lay=Image.new('L',(W,H),0); ImageDraw.Draw(lay).text((30-bb[0],30-bb[1]),txt,font=font,fill=255,language='hi')
+    a=np.array(lay); ys,xs=np.where(a>128); lay=lay.crop((xs.min(),ys.min(),xs.max()+1,ys.max()+1)); a=np.array(lay)
+    shr=int(np.argmax((a>128).sum(1)))                      # shirorekha row in the render
+    body_old=21; body_new=lay.height-1-shr; k=body_old/body_new; lay=lay.resize((max(1,round(lay.width*k)),max(1,round(lay.height*k))),Image.LANCZOS)
+    al=np.array(lay).astype(float)/255; shr=int(round(shr*k)); w_new=al.shape[1]
+    # --- keep a copy of the tail, wipe old word + old tail letters, then re-place the tail with the new spacing
+    gap=next_start-xb-1
+    tail=np.ascontiguousarray(img[Y0:Y1,next_start-3:tail_end+4]).copy()
+    new_start=xa+w_new+gap; delta=new_start-next_start
+    wipe_end=max(next_start-3+delta, xb+4)+1 if delta>0 else xb+4
+    if delta<0: wipe_end=tail_end+4+1
+    sub=np.ascontiguousarray(img[Y0:Y1,xa-3:wipe_end]); g=cv2.cvtColor(sub,cv2.COLOR_RGB2GRAY)
+    m=cv2.dilate((g<175).astype(np.uint8)*255,np.ones((3,3),np.uint8)); img[Y0:Y1,xa-3:wipe_end]=cv2.inpaint(sub,m,4,cv2.INPAINT_TELEA)
+    img[Y0:Y1,next_start-3+delta:tail_end+4+delta]=tail
+    # --- draw new word aligned on the shirorekha row
+    ty=Y0+sh0-shr; reg=img[ty:ty+al.shape[0],xa:xa+w_new].astype(float)
+    img[ty:ty+al.shape[0],xa:xa+w_new]=(reg*(1-al[...,None])+ink*al[...,None]).astype(np.uint8)
+    return delta,w_new,xb-xa+1
+
 def rr_mask(size,box,r,ss=4):
     W,H=size; m=Image.new('L',(W*ss,H*ss),0)
     ImageDraw.Draw(m).rounded_rectangle([v*ss for v in box],radius=r*ss,fill=255)
@@ -66,6 +103,7 @@ m=np.array(rr_mask(F.shape[1::-1],(PH[0],PH[1],PH[2],PH[3]),PR))[...,None]/255.0
 F=(F*(1-m)+255*m).astype(np.uint8)                # white photo window
 for rc in [(2281,646,2345,706),(2281,1108,2345,1172)]: restore(F,orig,rc)      # rounded table corners
 fix_seal_word(F,(414,1451,429,1470),(421,1461),11,10)
+print('front caption',fix_caption(F,(452,488),495,697))
 Image.fromarray(F).save('assets/front_bg.png')
 # label overlay ("GOVERNMENT OFFICIAL") restored on top of the photo
 LB=(214,1175,642,1244); lm=rr_mask(F.shape[1::-1],LB,16)
@@ -91,5 +129,6 @@ hx0,hy0,hx1,hy1=318,110,1870,426
 fm=np.zeros(F.shape[:2],np.float32); fm[hy0:hy1,hx0:hx1]=1; fm=cv2.GaussianBlur(fm,(0,0),9); fm=np.clip((fm-0.0)/1.0,0,1)
 fm=np.where(fm>0.5,1.0,fm*2)[...,None]
 B=(B*(1-fm)+F*fm).astype(np.uint8)
+print('back caption',fix_caption(B,(460,497),505,713))
 Image.fromarray(B).save('assets/back_bg.png')
 print('done')
