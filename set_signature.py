@@ -25,10 +25,16 @@ def make_signature(src, out, color="blue"):
     lo, hi = 0.12, 0.45
     alpha = np.clip((ink - lo) / (hi - lo), 0, 1)
     alpha[alpha < 0.08] = 0
-    n, lab, stats, _ = cv2.connectedComponentsWithStats((alpha > 0.3).astype(np.uint8), connectivity=8)
-    keep = np.zeros(n, bool)                          # drop tiny specks (dust, paper grain)
+    n, lab, stats, cent = cv2.connectedComponentsWithStats((alpha > 0.3).astype(np.uint8), connectivity=8)
+    big = [i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] >= max(12, 0.0002 * h * w)]
+    if not big: raise SystemExit("No ink found - use a darker pen / clearer photo.")
+    bx0 = min(stats[i, cv2.CC_STAT_LEFT] for i in big); bx1 = max(stats[i, cv2.CC_STAT_LEFT] + stats[i, cv2.CC_STAT_WIDTH] for i in big)
+    by0 = min(stats[i, cv2.CC_STAT_TOP] for i in big); by1 = max(stats[i, cv2.CC_STAT_TOP] + stats[i, cv2.CC_STAT_HEIGHT] for i in big)
+    mx, my = 0.12 * (bx1 - bx0), 0.08 * (by1 - by0)    # small marks (full stop / dots) close to the signature are kept
+    keep = np.zeros(n, bool)
     for i in range(1, n):
-        if stats[i, cv2.CC_STAT_AREA] >= max(12, 0.0002 * h * w): keep[i] = True
+        a = stats[i, cv2.CC_STAT_AREA]; cx, cy = cent[i]
+        if i in big or (a >= 6 and bx0 - mx <= cx <= bx1 + mx and by0 - my <= cy <= by1 + my): keep[i] = True
     alpha = alpha * keep[lab]
     ys, xs = np.where(alpha > 0.2)
     if len(xs) == 0: raise SystemExit("No ink found - use a darker pen / clearer photo.")

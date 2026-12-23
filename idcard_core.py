@@ -49,16 +49,17 @@ BACK_CELLS = {"dob": (742, 620, 1244, 691), "blood": (1693, 620, 2335, 691),
 BACK_EM = 37.5
 AUTH_CX, AUTH_BASE, AUTH_EM = 1865, (1509, 1559), 40
 
-SIG_BOX = (1600, 1225, 2130, 1402)     # x0, y0, x1, y1 (template px) - sits on the dotted line
+SIG_BOX = (1600, 1225, 2130, 1402)            # front
+SIG_BOX_BACK = (1600, 1262, 2130, 1408)       # back: starts below the Important Instructions box line     # x0, y0, x1, y1 (template px) - sits on the dotted line
 SIG_FILE = ASSETS / "signature.png"
 def has_signature(): return SIG_FILE.exists()
 _sig_cache = {}
-def draw_signature(pg):
+def draw_signature(pg, box=None):
     if not SIG_FILE.exists(): return
     if "r" not in _sig_cache:
         im = Image.open(SIG_FILE); _sig_cache["r"] = (ImageReader(str(SIG_FILE)), im.width / im.height)
     rd, a = _sig_cache["r"]
-    x0, y0, x1, y1 = SIG_BOX
+    x0, y0, x1, y1 = box or SIG_BOX
     ph = min((y1 - y0) * SY, (x1 - x0) * SX / a)         # real (physical) height in pt
     pw = ph * a
     w_px, h_px = pw / SX, ph / SY                          # compensate the 5.7% horizontal stretch
@@ -183,7 +184,7 @@ def render_card(rec, photo_bytes, out):
     # ---------------- back
     pg.begin()
     r, bx, by = _bg_reader("back"); pg.image(r, -bx, -by, PXW + 2 * bx, PXH + 2 * by)
-    draw_badge(pg, rec["id_no"]); draw_signature(pg)
+    draw_badge(pg, rec["id_no"]); draw_signature(pg, SIG_BOX_BACK)
     for key, (x0, y0, x1, y1) in BACK_CELLS.items():
         maxw = x1 - x0 - 14
         ml = 2 if key in ("contact", "address") else 1
